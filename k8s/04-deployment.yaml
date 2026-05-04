@@ -1,0 +1,75 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: blog-platform
+  namespace: blog-platform
+  labels:
+    app: blog-platform
+spec:
+  replicas: 2  # Mehrere Replicas für Hochverfügbarkeit
+  selector:
+    matchLabels:
+      app: blog-platform
+  template:
+    metadata:
+      labels:
+        app: blog-platform
+    spec:
+      containers:
+      - name: blog-platform
+        image: blog-platform:1.0.0  # ÄNDERN: Ihr Docker Registry + Image
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 8080
+          name: http
+        env:
+        # S3 Konfiguration aus ConfigMap
+        - name: S3_ENDPOINT
+          valueFrom:
+            configMapKeyRef:
+              name: blog-config
+              key: S3_ENDPOINT
+        - name: S3_BUCKET
+          valueFrom:
+            configMapKeyRef:
+              name: blog-config
+              key: S3_BUCKET
+        - name: S3_REGION
+          valueFrom:
+            configMapKeyRef:
+              name: blog-config
+              key: S3_REGION
+        # S3 Credentials aus Secret
+        - name: S3_ACCESS_KEY
+          valueFrom:
+            secretKeyRef:
+              name: s3-credentials
+              key: S3_ACCESS_KEY
+        - name: S3_SECRET_KEY
+          valueFrom:
+            secretKeyRef:
+              name: s3-credentials
+              key: S3_SECRET_KEY
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        livenessProbe:
+          httpGet:
+            path: /articles/
+            port: 8080
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 3
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /articles/
+            port: 8080
+          initialDelaySeconds: 20
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3

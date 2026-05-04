@@ -1,0 +1,5 @@
+de\thd\blogplatform\service\ArticleService.class
+de\thd\blogplatform\model\Article.class
+de\thd\blogplatform\config\S3Config.class
+de\thd\blogplatform\controller\ArticleController.class
+de\thd\blogplatform\BlogPlatformApplication.class

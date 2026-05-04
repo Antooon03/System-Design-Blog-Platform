@@ -1,0 +1,20 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: blog-platform-ingress
+  namespace: blog-platform
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+spec:
+  ingressClassName: nginx  # Für k3s: "traefik"
+  rules:
+  - host: blog.local  # ÄNDERN Sie dies auf Ihre Domain oder IP
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: blog-platform-service
+            port:
+              number: 80

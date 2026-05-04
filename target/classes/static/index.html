@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blog Platform</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Georgia', serif;
+      background: #f7f5f0;
+      color: #1a1a1a;
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      background: #1a1a1a;
+      color: #fff;
+      padding: 2rem 0;
+      text-align: center;
+    }
+    header h1 {
+      font-size: 2.2rem;
+      letter-spacing: 0.05em;
+      font-weight: normal;
+    }
+    header p {
+      margin-top: 0.4rem;
+      color: #aaa;
+      font-size: 0.95rem;
+      font-family: 'Helvetica Neue', sans-serif;
+    }
+
+    /* ── Layout ── */
+    main {
+      max-width: 780px;
+      margin: 3rem auto;
+      padding: 0 1.5rem;
+    }
+
+    /* ── New Article Form ── */
+    .card {
+      background: #fff;
+      border-radius: 8px;
+      padding: 2rem;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+      margin-bottom: 2.5rem;
+    }
+    .card h2 {
+      font-size: 1.1rem;
+      font-family: 'Helvetica Neue', sans-serif;
+      font-weight: 600;
+      margin-bottom: 1.2rem;
+      color: #333;
+    }
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+    label {
+      font-family: 'Helvetica Neue', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #666;
+    }
+    input, textarea {
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      padding: 0.65rem 0.85rem;
+      font-size: 0.95rem;
+      font-family: 'Georgia', serif;
+      color: #1a1a1a;
+      transition: border-color 0.15s;
+      width: 100%;
+      background: #fafafa;
+    }
+    input:focus, textarea:focus {
+      outline: none;
+      border-color: #1a1a1a;
+      background: #fff;
+    }
+    textarea {
+      resize: vertical;
+      min-height: 120px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: #1a1a1a;
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      padding: 0.7rem 1.4rem;
+      font-size: 0.9rem;
+      font-family: 'Helvetica Neue', sans-serif;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+      margin-top: 0.5rem;
+    }
+    .btn:hover { background: #333; }
+    .btn:disabled { background: #999; cursor: not-allowed; }
+
+    /* ── Toast ── */
+    #toast {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      padding: 0.75rem 1.25rem;
+      border-radius: 6px;
+      font-family: 'Helvetica Neue', sans-serif;
+      font-size: 0.9rem;
+      color: #fff;
+      opacity: 0;
+      transition: opacity 0.3s;
+      pointer-events: none;
+      z-index: 100;
+    }
+    #toast.show { opacity: 1; }
+    #toast.success { background: #2d7d46; }
+    #toast.error   { background: #c0392b; }
+
+    /* ── Article List ── */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.2rem;
+    }
+    .section-header h2 {
+      font-size: 1.1rem;
+      font-family: 'Helvetica Neue', sans-serif;
+      font-weight: 600;
+      color: #333;
+    }
+    .count-badge {
+      background: #e8e4dc;
+      color: #666;
+      font-family: 'Helvetica Neue', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 0.2rem 0.6rem;
+      border-radius: 20px;
+    }
+
+    .articles-list { display: flex; flex-direction: column; gap: 1rem; }
+
+    .article-card {
+      background: #fff;
+      border-radius: 8px;
+      padding: 1.6rem 2rem;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+      cursor: pointer;
+      transition: box-shadow 0.15s, transform 0.15s;
+    }
+    .article-card:hover {
+      box-shadow: 0 4px 14px rgba(0,0,0,0.11);
+      transform: translateY(-2px);
+    }
+    .article-card .meta {
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+      margin-bottom: 0.6rem;
+    }
+    .article-card .author {
+      font-family: 'Helvetica Neue', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #888;
+    }
+    .article-card .date {
+      font-family: 'Helvetica Neue', sans-serif;
+      font-size: 0.78rem;
+      color: #bbb;
+    }
+    .article-card h3 {
+      font-size: 1.25rem;
+      font-weight: normal;
+      line-height: 1.4;
+      margin-bottom: 0.6rem;
+    }
+    .article-card .preview {
+      font-size: 0.93rem;
+      color: #666;
+      line-height: 1.6;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* ── Modal ── */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      z-index: 50;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff;
+      border-radius: 10px;
+      padding: 2.5rem;
+      max-width: 620px;
+      width: 100%;
+      max-height: 85vh;
+      overflow-y: auto;
+      position: relative;
+    }
+    .modal .close-btn {
+      position: absolute;
+      top: 1rem;
+      right: 1.2rem;
+      background: none;
+      border: none;
+      font-size: 1.4rem;
+      cursor: pointer;
+      color: #aaa;
+      line-height: 1;
+    }
+    .modal .close-btn:hover { color: #333; }
+    .modal .meta {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 0.8rem;
+    }
+    .modal .author {
+      font-family: 'Helvetica Neue', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #888;
+    }
+    .modal .date {
+      font-family: 'Helvetica Neue', sans-serif;
+      font-size: 0.78rem;
+      color: #bbb;
+    }
+    .modal h2 { font-size: 1.6rem; font-weight: normal; margin-bottom: 1.2rem; line-height: 1.3; }
+    .modal .body { font-size: 1rem; line-height: 1.8; color: #333; white-space: pre-wrap; }
+
+    /* ── Empty / Loading ── */
+    .empty {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: #aaa;
+      font-family: 'Helvetica Neue', sans-serif;
+    }
+    .spinner {
+      width: 28px; height: 28px;
+      border: 3px solid #e0e0e0;
+      border-top-color: #1a1a1a;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      margin: 2rem auto;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 540px) {
+      .form-row { grid-template-columns: 1fr; }
+      .modal { padding: 1.8rem 1.4rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Blog Platform</h1>
+  <p>Minimalistisches Blog-System mit S3-Speicher</p>
+</header>
+
+<main>
+
+  <!-- New Article -->
+  <div class="card">
+    <h2>Neuen Artikel schreiben</h2>
+    <div class="form-row">
+      <div class="form-group">
+        <label for="title">Titel</label>
+        <input id="title" type="text" placeholder="Artikeltitel …" />
+      </div>
+      <div class="form-group">
+        <label for="author">Autor</label>
+        <input id="author" type="text" placeholder="Dein Name …" />
+      </div>
+    </div>
+    <div class="form-group">
+      <label for="body">Inhalt</label>
+      <textarea id="body" placeholder="Schreibe hier deinen Artikel …"></textarea>
+    </div>
+    <button class="btn" id="submitBtn" onclick="createArticle()">
+      Veröffentlichen
+    </button>
+  </div>
+
+  <!-- Article List -->
+  <div class="section-header">
+    <h2>Alle Artikel</h2>
+    <span class="count-badge" id="countBadge">—</span>
+  </div>
+  <div class="articles-list" id="articlesList">
+    <div class="spinner"></div>
+  </div>
+
+</main>
+
+<!-- Article Modal -->
+<div class="modal-backdrop" id="modalBackdrop" onclick="closeModal(event)">
+  <div class="modal">
+    <button class="close-btn" onclick="closeModal()">&#x2715;</button>
+    <div class="meta">
+      <span class="author" id="modalAuthor"></span>
+      <span class="date"   id="modalDate"></span>
+    </div>
+    <h2 id="modalTitle"></h2>
+    <p class="body" id="modalBody"></p>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script>
+  const API = '/articles';
+
+  // ── Load articles on start ──────────────────────────────────────────────
+  async function loadArticles() {
+    const list = document.getElementById('articlesList');
+    list.innerHTML = '<div class="spinner"></div>';
+    try {
+      const res  = await fetch(API);
+      const data = await res.json();
+      renderArticles(data);
+    } catch {
+      list.innerHTML = '<p class="empty">Verbindung zur API fehlgeschlagen.</p>';
+    }
+  }
+
+  function renderArticles(articles) {
+    const list  = document.getElementById('articlesList');
+    const badge = document.getElementById('countBadge');
+    badge.textContent = articles.length + ' Artikel';
+
+    if (articles.length === 0) {
+      list.innerHTML = '<p class="empty">Noch keine Artikel vorhanden.<br>Schreibe den ersten!</p>';
+      return;
+    }
+
+    // newest first
+    articles.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+    list.innerHTML = articles.map(a => `
+      <div class="article-card" onclick='openModal(${JSON.stringify(a)})'>
+        <div class="meta">
+          <span class="author">${esc(a.author)}</span>
+          <span class="date">${formatDate(a.createdAt)}</span>
+        </div>
+        <h3>${esc(a.title)}</h3>
+        <p class="preview">${esc(a.body)}</p>
+      </div>
+    `).join('');
+  }
+
+  // ── Create article ──────────────────────────────────────────────────────
+  async function createArticle() {
+    const title  = document.getElementById('title').value.trim();
+    const author = document.getElementById('author').value.trim();
+    const body   = document.getElementById('body').value.trim();
+
+    if (!title || !author || !body) {
+      toast('Bitte alle Felder ausfüllen.', 'error');
+      return;
+    }
+
+    const btn = document.getElementById('submitBtn');
+    btn.disabled = true;
+    btn.textContent = 'Wird gespeichert …';
+
+    try {
+      const res = await fetch(API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, author, body })
+      });
+
+      if (!res.ok) throw new Error();
+
+      document.getElementById('title').value  = '';
+      document.getElementById('author').value = '';
+      document.getElementById('body').value   = '';
+
+      toast('Artikel veröffentlicht!', 'success');
+      loadArticles();
+    } catch {
+      toast('Fehler beim Speichern.', 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Veröffentlichen';
+    }
+  }
+
+  // ── Modal ───────────────────────────────────────────────────────────────
+  function openModal(article) {
+    document.getElementById('modalTitle').textContent  = article.title;
+    document.getElementById('modalAuthor').textContent = article.author;
+    document.getElementById('modalDate').textContent   = formatDate(article.createdAt);
+    document.getElementById('modalBody').textContent   = article.body;
+    document.getElementById('modalBackdrop').classList.add('open');
+  }
+
+  function closeModal(e) {
+    if (!e || e.target === document.getElementById('modalBackdrop') || e.currentTarget.classList.contains('close-btn')) {
+      document.getElementById('modalBackdrop').classList.remove('open');
+    }
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') document.getElementById('modalBackdrop').classList.remove('open');
+  });
+
+  // ── Helpers ─────────────────────────────────────────────────────────────
+  function formatDate(iso) {
+    if (!iso) return '';
+    return new Date(iso).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
+  }
+
+  function esc(str) {
+    return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  let toastTimer;
+  function toast(msg, type) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className = 'show ' + type;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.className = '', 3000);
+  }
+
+  // ── Init ─────────────────────────────────────────────────────────────────
+  loadArticles();
+</script>
+</body>
+</html>

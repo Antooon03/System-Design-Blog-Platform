@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: blog-config
+  namespace: blog-platform
+data:
+  S3_ENDPOINT: "http://minio-service.blog-platform.svc.cluster.local:9000"  # Passen Sie an Ihren MinIO/Garage Service an
+  S3_BUCKET: "blog-articles"
+  S3_REGION: "us-east-1"
